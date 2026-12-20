@@ -1,20 +1,5 @@
-// Tiny Taps offline helper: saves the game on the device after the first visit.
-const CACHE = 'tinytaps-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
-});
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
-      if (res && res.ok && new URL(e.request.url).origin === location.origin) {
-        const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy));
-      }
-      return res;
-    }).catch(() => caches.match('./index.html')))
-  );
-});
+const CACHE = 'little-minds-open-v2';
+const FILES = ['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./favicon.ico','./icon-maskable.png','./manifest.webmanifest?v=2','./apple-touch-icon.png?v=2','./favicon.ico?v=2','./icon-192.png?v=2'];
+self.addEventListener('install', e => e.waitUntil((async()=>{await (await caches.open(CACHE)).addAll(FILES);await self.skipWaiting();})()));
+self.addEventListener('activate', e => e.waitUntil((async()=>{for(const k of await caches.keys()) if(k.startsWith('little-minds-open-') && k!==CACHE) await caches.delete(k); await self.clients.claim();})()));
+self.addEventListener('fetch', e => {if(e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return; e.respondWith((async()=>{const c=await caches.open(CACHE);try {const r=await fetch(e.request);if(r.ok) await c.put(e.request,r.clone());return r;} catch {return await c.match(e.request) || (e.request.mode==='navigate' ? await c.match('./index.html') : Response.error());}})());});
